@@ -34,6 +34,7 @@ BOQ_INPUT_XLSX: str = os.getenv(
     "BOQ_INPUT_XLSX", "20260325 Price BOQ CIVIL RPPL VHTPL 2A (1).xlsx"
 ).strip()
 BOQ_OUTPUT_XLSX: str = os.getenv("BOQ_OUTPUT_XLSX", "boq_assignments_output.xlsx").strip()
+BOQ_NORMALIZED_XLSX: str = os.getenv("BOQ_NORMALIZED_XLSX", "boq_normalized.xlsx").strip()
 
 # Local matching options
 BOQ_TOP_K_PER_TASK: int = int(os.getenv("BOQ_TOP_K_PER_TASK", "5"))
