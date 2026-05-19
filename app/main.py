@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import sys
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -12,7 +14,21 @@ from .models import (
     SuggestRequest,
     SuggestResponse,
 )
-from .settings import LLM_RERANK_CANDIDATE_K, LLM_RERANK_ENABLED
+from .settings import BOQ_RUN_MODE, LLM_RERANK_CANDIDATE_K, LLM_RERANK_ENABLED
+
+if BOQ_RUN_MODE == "local":
+    from .local_runner import run_local
+
+    run_local()
+    sys.exit(0)
+
+
+def build_suggestions(req: SuggestRequest) -> SuggestResponse:
+    results: list[ActivitySuggestionsOut] = []
+    for a in req.activities:
+        suggestions = suggest_for_activity(a, req.boqItems, req.options)
+        results.append(ActivitySuggestionsOut(activityId=a.id, suggestions=suggestions))
+    return SuggestResponse(results=results)
 
 
 app = FastAPI(title="BOQ Matcher Service", version="0.1.0")
@@ -39,12 +55,7 @@ def health() -> dict[str, str]:
 
 @app.post("/v1/boq-matching/suggest", response_model=SuggestResponse)
 def suggest(req: SuggestRequest) -> SuggestResponse:
-    # Deterministic heuristic suggestions (LLM rerank can be layered later).
-    results: list[ActivitySuggestionsOut] = []
-    for a in req.activities:
-        suggestions = suggest_for_activity(a, req.boqItems, req.options)
-        results.append(ActivitySuggestionsOut(activityId=a.id, suggestions=suggestions))
-    return SuggestResponse(results=results)
+    return build_suggestions(req)
 
 
 @app.post("/v1/boq-matching/suggest-assignments", response_model=SuggestBoqAssignmentsResponse)
@@ -108,4 +119,3 @@ def suggest_assignments(req: SuggestRequest) -> SuggestBoqAssignmentsResponse:
             )
         )
     return SuggestBoqAssignmentsResponse(results=out)
-
